@@ -10,13 +10,14 @@ Regla de separación: main.py nunca contiene SQL y bd.py nunca usa widgets de Qt
 import sys
 import sqlite3
 
-from PySide6.QtCore import QSortFilterProxyModel, Qt
+from PySide6.QtCore import QSettings, QSortFilterProxyModel, Qt
 from PySide6.QtGui import QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QApplication, QHeaderView, QMainWindow, QMessageBox
 
 import bd
 from dialogo import DialogoIncidencia
-# TODO Paso 5: from buscador import Buscador
+# import que estaba comentado:
+from buscador import Buscador
 from ui_bugtracker import Ui_VentanaPrincipal
 
 
@@ -27,7 +28,8 @@ class VentanaPrincipal(QMainWindow):
         self.ui.setupUi(self)
 
         self.configurar_tabla()       # Model/View
-        # TODO Paso 5: self.configurar_buscador()
+        #linea que estaba comentada:
+        self.configurar_buscador()
 
         self.ui.btnAnadir.clicked.connect(self.anadir_incidencia)
         self.ui.btnModificar.clicked.connect(self.modificar_incidencia)
@@ -44,6 +46,7 @@ class VentanaPrincipal(QMainWindow):
 
         self.cargar_incidencias()
         self.actualizar_botones()
+        self.restaurar_estado()
 
     # ------------------------------------------------------------------
     # Model/View
@@ -235,7 +238,34 @@ class VentanaPrincipal(QMainWindow):
 
 
     # TODO Paso 5: configurar_buscador(): crea self.buscador, colócalo encima de la tabla
-    #   y conecta busquedaCambiada con self.proxy.setFilterFixedString.
+    #   y conecta busquedaCambiada con self.proxy.setFilterFixedString. A continuación:
+    
+    def configurar_buscador(self):
+        self.buscador = Buscador()
+        layout = self.ui.verticalLayout                       # el layout que contiene la tabla
+        layout.insertWidget(layout.indexOf(self.ui.tblIncidencias), self.buscador)
+        self.buscador.busquedaCambiada.connect(self.proxy.setFilterFixedString)
+        
+    #Añadimos este método para que la barra de estado diga cuántas incidencias quedan:
+    def mostrar_resultados(self, texto):
+        if texto:
+            self.statusBar().showMessage(f"{self.proxy.rowCount()} incidencias con «{texto}»")
+        else:
+            self.statusBar().clearMessage()
+            
+    # PASO 9: comprobé que la ventana mantenía el cambio y el buscador la palabra error
+    def restaurar_estado(self):
+        ajustes = QSettings("DAM2", "BugTracker")
+        geometria = ajustes.value("ventana/geometria")
+        if geometria is not None:
+            self.restoreGeometry(geometria)
+        self.buscador.texto = ajustes.value("buscador/texto", "")
+
+    def closeEvent(self, evento):
+        ajustes = QSettings("DAM2", "BugTracker")
+        ajustes.setValue("ventana/geometria", self.saveGeometry())
+        ajustes.setValue("buscador/texto", self.buscador.texto)
+        super().closeEvent(evento)
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)

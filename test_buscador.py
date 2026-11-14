@@ -44,3 +44,17 @@ def test_limpiar_borra_el_texto(qtbot):
         qtbot.mouseClick(boton, Qt.MouseButton.LeftButton)
     assert buscador.texto == ""
     assert espera.args == [""]
+    
+# quinta prueba sobre los espacios, 
+# he aprendido que además esta prueba también 
+# demuestra que la propiedad texto conserva el valor 
+# introducido sin modificarlo:
+
+def test_texto_conserva_espacios(qtbot):
+    buscador = Buscador()
+    qtbot.addWidget(buscador)
+
+    buscador.texto = "  Media  "
+
+    assert buscador.texto == "  Media  "
+

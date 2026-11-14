@@ -30,26 +30,44 @@ class Buscador(QWidget):
         #   - self._etiqueta.setBuddy(self._caja)   -> Alt+B lleva el foco a la caja
         #   - self._boton: QPushButton("Limpiar") con accessibleName y toolTip
         # y colócalos en un QHBoxLayout(self) con márgenes 0.
+        
+        self._etiqueta = QLabel(etiqueta)
+        self._caja = QLineEdit()
+        self._caja.setPlaceholderText("Escribe para filtrar")
+        self._caja.setAccessibleName("Texto de búsqueda")
+        self._etiqueta.setBuddy(self._caja)       # Alt+B lleva el foco a la caja
+        self._boton = QPushButton("Limpiar")
+        self._boton.setAccessibleName("Limpiar búsqueda")
+        self._boton.setToolTip("Borra el texto de búsqueda")
+
+        capa = QHBoxLayout(self)
+        capa.setContentsMargins(0, 0, 0, 0)
+        capa.addWidget(self._etiqueta)
+        capa.addWidget(self._caja)
+        capa.addWidget(self._boton)
 
         # TODO Paso 5 (conexiones internas):
         #   - textChanged de la caja -> self._al_cambiar_texto
         #   - clicked del botón      -> self.limpiar
+        self._caja.textChanged.connect(self._al_cambiar_texto)
+        self._boton.clicked.connect(self.limpiar)
 
     def _al_cambiar_texto(self, texto):
         # TODO Paso 5: emite la señal propia con el texto.
-        pass
+        self.busquedaCambiada.emit(texto)
 
     def limpiar(self):
         # TODO Paso 5: borra el texto de la caja y devuélvele el foco.
-        pass
-
+        self._caja.clear()
+        self._caja.setFocus()
+        
     # Propiedad «texto»: se lee y se escribe como un atributo (buscador.texto = "Ana").
     def _get_texto(self):
         # TODO Paso 5: devuelve el texto de la caja.
-        raise NotImplementedError("TODO Paso 5: completa Buscador._get_texto")
+        return self._caja.text()
 
     def _set_texto(self, valor):
         # TODO Paso 5: pon «valor» como texto de la caja.
-        raise NotImplementedError("TODO Paso 5: completa Buscador._set_texto")
+        self._caja.setText(valor)
 
     texto = Property(str, _get_texto, _set_texto, notify=busquedaCambiada)

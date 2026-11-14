@@ -1,0 +1,7 @@
+buscador.py
+pyproject.toml
+buscador_dam.egg-info/PKG-INFO
+buscador_dam.egg-info/SOURCES.txt
+buscador_dam.egg-info/dependency_links.txt
+buscador_dam.egg-info/requires.txt
+buscador_dam.egg-info/top_level.txt
