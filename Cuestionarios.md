@@ -1,15 +1,30 @@
 Las preguntas están por orden de cuestionarios, las primeras corresponden al cuestionario de la semana del 2 al 6 y las siguientes a las de la semana del 9 al 13
 1. ¿Qué es el entorno virtual .venv y qué hace pip install -r requirements.txt? ¿Por qué cada proyecto tiene su propio entorno?
- - 
+ - Es un espacio independiente dentro de un proyecto  donde instalamos las bibliotecas y herramientas necesarias para que funcione. Que cada proyecto tenga su entorno es muy bueno para que no interfieran entre ellos y haya errores, por ejemplo, pues al actualizar.
 2. ¿Cómo se abre Qt Designer desde la terminal sin que la terminal se quede bloqueada? ¿Qué hace cada parte de la orden?
+ - Pues si estamos hablando de Powershell haría pyside6-designer &, para que me deje seguir utilizando la terminal mientras se ejecuta, esto es por el & que le dice que ejecute en segundo plano.
 3. Al arrancar, ¿la aplicación lee bugtracker.ui o ui_bugtracker.py? ¿Qué hay que hacer después de cambiar algo en Qt Designer para verlo en la aplicación?
+Se utiliza el archivo .py y cada vez que cambies algo hay que hacer pyside6-uic bugtracker.ui -o ui_bugtracker.py
 4. ¿Por qué no hay que editar ui_bugtracker.py a mano?
+- Porque es un archivo generado automáticamente por Qt designer mediante pyside6-uic
 5. ¿Qué hace cada archivo del proyecto: main.py, bd.py, dialogo.py, bugtracker.ui, ui_bugtracker.py y datos_ejemplo.py?
+- Main arranca la aplicación, crea la ventana, y gestiona interacción del usuario, bd.py es la base de datos con las consultas y el CRUD. dialogo.py clase del diálogo para crear o modificar las incidencias, sus campos y validaciones. bugtracker_ui el diseño visual creado con Qt designer. bugtracker.py código generado a partir del anterior. y datos ejemplo.py introduce incidencias en la bbdd para probar la app.
 6. En el proyecto, main.py nunca contiene SQL y bd.py nunca usa widgets. ¿Por qué conviene separarlos así? ¿Qué archivo habría que cambiar si mañana los datos estuvieran en otra base de datos?
+- Se mantienen separados para poder modificar cada parte sin tener que cambiar todo. El archivo a cambiar si cambia la bbdd es el bd.py, que como vimos en las anteriores preguntas, es el archivo que se encarga de eso, la bbdd.
 7. ¿Por qué las consultas de bd.py usan ? en lugar de pegar los datos dentro del texto de la consulta?
+- La interrogación es un parametro que se va a dar después , es más seguro para evitar la inyección de SQL, y facilita la escritura de la consulta asi como reutilizarla.
 8. Elige dos heurísticas de Nielsen. Para cada una, di un problema del BugTracker que la incumpla y cómo lo mejoraste.
+- Un problema sería permitir que el usuario intente guardar una incidencia sin introducir un título.
+La mejora consiste en validar el campo antes de guardar y mostrar un mensaje que indique que el título es obligatorio.
+Así se evita que se introduzcan datos incorrectos.
+
+Otro problema sería que el usuario pulse el botón de eliminar y no sepa si la incidencia se ha borrado correctamente.
+La mejora consiste en mostrar un mensaje de confirmación o informar de que la operación se ha realizado.
+Así el usuario recibe información sobre lo que está sucediendo.
 9. ¿Qué hace la & de &Título (obligatorio):? ¿Qué es el buddy de una etiqueta y qué pasa si falta?
+- Indica que la letra siguiente será una tecla de acceso rápido. El buddy es el widget asociado a una etiqueta.
 10. ¿Para qué sirve marcar tabChangesFocus en txtDescripcion? ¿Y desmarcar tabKeyNavigation en tblIncidencias?
+- La primera sirve para que dentro del campo descripción el foco pase al siguiente control de la interfaz y en su lugar no tabule dentro del texto. Y el siguiente al desmarcarla, tab no navega por las celdas y se mantiene coherente con la navegación entre controles.
 11. Crea accion.py con este código y ejecútalo. Copia lo que sale por pantalla.
 import sys
 from PySide6.QtGui import QAction, QKeySequence
@@ -21,6 +36,11 @@ accion.setShortcut(QKeySequence("Ctrl+N"))
 accion.triggered.connect(lambda: print("Se ha disparado la acción"))
 print(accion.text(), "->", accion.shortcut().toString())
 accion.trigger()
+
+Mi resultado es:
+ &Nueva incidencia... -> Ctrl+N
+Se ha disparado la acción
+
 12. Crea boton.py con este código y ejecútalo. Copia lo que sale por pantalla.
 import sys
 from PySide6.QtWidgets import QApplication, QPushButton
@@ -35,9 +55,30 @@ boton.clicked.connect(guardar)
 print("Antes del clic")
 boton.click()
 boton.clicked.connect(guardar())
+
+Mi resultado es: 
+Antes del clic
+Guardando
+Guardando 
+
+Y un error, he buscado la explicación y la he dejado comentada en la clase.
 13. ¿Por qué la misma QAction se pone en el menú y en la barra de herramientas?
+- Porque se puede usar la misma acción en diferentes lugares sin tener que programarla varias veces.
 14. ¿Qué es un diálogo modal? En «Nueva incidencia», ¿qué devuelve exec() y en qué momento se llama a accept()?
+- Modal obliga a terminar la interacción con una ventana antes de volver a la principal, se vio en clase (como muchas otras cosas) junto con la diferencia de "modo". Exec devuelve si o no de esa ventana, y accept se llama cuando los datos se validan y en efecto, son válidos y el usuario confirma que quiere guardarlos.
 15. Cuenta, paso a paso, qué pasa desde que pulsas Ctrl+N hasta que la incidencia nueva aparece en la tabla. Di qué método de qué archivo se ejecuta en cada paso.
+- 1 el usuario pulsa el atajo
+2 Qt detecta a donde esta asociado el atajo
+3 se dispara la señal triggered
+4 en main se ejecuta el método asociado
+5 main crea una instancia de DialogoIncidencia, definida en dialogo.py
+6 se ejecuta dialogo.exec() y aparece el formulario modal
+7 usuario introduce datos y acepta
+8 dialogo.py los valida y si son válidos llama a accept
+9 exec() devuelve Accepted a main.py
+10 main obtiene los datos y llama a la función de bd.py para insertar la incidencia.
+11 se actuliza el modelo de la tabla
+12 la vista recibe los cambios y muestra la nueva incidencia
 16. Crea estrella.py con este código y ejecútalo. Copia lo que sale por pantalla.
 def guardar(titulo, tipo, prioridad):
     print(titulo, "|", tipo, "|", prioridad)
@@ -45,7 +86,25 @@ def guardar(titulo, tipo, prioridad):
 datos = ("No guarda", "Error", "Alta")
 guardar(*datos)
 guardar(datos)
+
+Mi resultado:
+No guarda | Error | Alta
+Y luego, el error, la explicación comentada en la clase.
 17. ¿Qué diferencia hay entre usar un QTableWidget y usar Model/View? ¿Qué hace cada pieza: el modelo, el proxy y la vista?
+- QTableWidget es un componente que permite crear tablas y gestionar directamente sus elementos.
+Model/View separa los datos de la forma en que se muestran.
+En Model/View tenemos tres piezas:
+Modelo (QAbstractTableModel, QStandardItemModel, etc.).
+Es el encargado de almacenar y proporcionar los datos. No se encarga de dibujar la tabla.
+Proxy (QSortFilterProxyModel).
+Es una capa intermedia que permite ordenar y filtrar los datos sin modificar el modelo original.
+Vista (QTableView).
+Es la parte visual que muestra los datos al usuario.
+Por ejemplo, en BugTracker:
+- El modelo contiene las incidencias.
+- El proxy permite ordenarlas y filtrarlas.
+- La vista muestra las incidencias que quedan después del filtro.
+La principal ventaja de Model/View es que los datos, su presentación y las operaciones de filtrado están separados.
 18. Crea proxy.py con este código y ejecútalo. Copia lo que sale por pantalla.
 from PySide6.QtCore import QSortFilterProxyModel, Qt
 from PySide6.QtGui import QStandardItem, QStandardItemModel
@@ -65,12 +124,28 @@ print("Fila en la vista:", fila_vista)
 print("Fila en el modelo:", proxy.mapToSource(indice).row())
 print("ID:", modelo.item(proxy.mapToSource(indice).row(), 0).text())
 print("ID si no se traduce:", modelo.item(fila_vista, 0).text())
+
+Mi resultado:
+Se ve: Botón Guardar
+Fila en la vista: 0
+Fila en el modelo: 1
+ID: 2
+ID si no se traduce: 1
+
 19. En la tabla, la columna ID no se ve, pero sigue en el modelo. ¿Para qué se usa?
+- Para diferenciar bien las incidencias a pesar del mismo título, asi no hay errores modificandolas o eliminandolas.
 20. ¿En qué se diferencia DialogoIncidencia(self, incidencia) de DialogoIncidencia(self)? ¿Desde dónde se abre cada uno?
-Cuestiones sobre los apuntes
-Estas preguntas se responden con los apuntes de cada unidad, en apuntes/.
+- La diferencia está en el argumento que se pasa al constructor. DialogoIncidencia(self) se abre desde la acción Nueva incidencia y DialogoIncidencia(self, incidencia) se abre desde la acción de editar o modificar una incidencia seleccionada.
 21. ¿Qué diferencia hay entre usabilidad, accesibilidad y experiencia de usuario?
+-  Usabilidad, lo fácil que resulta utilizar la aplicación, la accesibilidad que permita usarse por el mayor número de personas posibles , con discapacidades visuales, auditivas, motoras o cognitivas y la experiencia de usuario como dice la propia palabra la experiencia que obtiene una persona al usar la aplicación , sus sensaciones. Una aplicación puede ser fácil de usar y aun así tener una mala experiencia de usuario.
 22. ¿Cuáles son los cuatro principios de las pautas WCAG? ¿Qué nivel se suele exigir y qué contraste mínimo necesita en él el texto normal?
+- Perceptible: la información debe poder percibirse por los usuarios. Por ejemplo, proporcionar texto alternativo a las imágenes.
+Operable: la interfaz debe poder manejarse. Por ejemplo, permitir navegar mediante teclado.
+Comprensible: la información y el funcionamiento deben ser fáciles de entender.
+Robusto: el contenido debe poder interpretarse correctamente por diferentes tecnologías, como lectores de pantalla.
+El nivel que normalmente se exige como referencia es AA.
+Para el texto normal, el contraste mínimo exigido por WCAG AA es de 4,5:1.
+Para texto grande, el mínimo es de 3:1.
 23. ¿Qué son ISO 9241 y EN 301 549? ¿Por qué conviene seguir los estándares al diseñar una interfaz?
 24. ¿Qué control de Qt usarías para cada dato: un texto de una línea, una opción entre pocas fijas, sí o no, un número dentro de un rango y una fecha?
 25. Escribe un buen mensaje para cuando falta el título y di qué tiene que tener un buen mensaje. ¿Qué atajos estándar tienen «Nuevo», «Guardar» y «Salir»?
