@@ -94,3 +94,14 @@ def eliminar_incidencia(id_incidencia):
         conexion.commit()
     finally:
         conexion.close()
+
+def contar_por_estado():
+    """Devuelve una lista de filas (estado, total): cuántas incidencias hay en cada estado."""
+    conexion = conectar()
+    try:
+        cursor = conexion.execute(
+            "SELECT estado, COUNT(*) AS total FROM incidencias GROUP BY estado ORDER BY estado"
+        )
+        return cursor.fetchall()
+    finally:
+        conexion.close()

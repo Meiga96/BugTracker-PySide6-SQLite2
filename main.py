@@ -12,7 +12,9 @@ import sqlite3
 
 from PySide6.QtCore import QSettings, QSortFilterProxyModel, Qt
 from PySide6.QtGui import QStandardItem, QStandardItemModel
-from PySide6.QtWidgets import QApplication, QHeaderView, QMainWindow, QMessageBox
+from PySide6.QtWidgets import QApplication, QHeaderView, QLabel, QMainWindow, QMessageBox
+from PySide6.QtGui import QAction
+from gestos import NOMBRES, DetectorGestos
 
 import bd
 from dialogo import DialogoIncidencia
@@ -30,6 +32,8 @@ class VentanaPrincipal(QMainWindow):
         self.configurar_tabla()       # Model/View
         #linea que estaba comentada:
         self.configurar_buscador()
+        self.configurar_resumen()
+        self.configurar_gestos()
 
         self.ui.btnAnadir.clicked.connect(self.anadir_incidencia)
         self.ui.btnModificar.clicked.connect(self.modificar_incidencia)
@@ -84,6 +88,7 @@ class VentanaPrincipal(QMainWindow):
             self.modelo.appendRow(celdas)
         self.ui.tblIncidencias.clearSelection()
         self.actualizar_botones()
+        self.actualizar_resumen()
 
     def id_seleccionado(self):
         """Devuelve el ID de la incidencia seleccionada o None si no hay selección."""
@@ -253,6 +258,19 @@ class VentanaPrincipal(QMainWindow):
         else:
             self.statusBar().clearMessage()
             
+    def configurar_resumen(self):
+        self.lblResumen = QLabel()
+        self.lblResumen.setAccessibleName("Resumen de incidencias por estado")
+        self.statusBar().addPermanentWidget(self.lblResumen)   # a la derecha, siempre visible
+
+    def actualizar_resumen(self):
+        try:
+            filas = bd.contar_por_estado()
+        except sqlite3.Error:
+            self.lblResumen.setText("")
+            return
+        self.lblResumen.setText(" · ".join(f"{fila['estado']}: {fila['total']}" for fila in filas))
+            
     # PASO 9: comprobé que la ventana mantenía el cambio y el buscador la palabra error
     def restaurar_estado(self):
         ajustes = QSettings("DAM2", "BugTracker")
@@ -265,7 +283,52 @@ class VentanaPrincipal(QMainWindow):
         ajustes = QSettings("DAM2", "BugTracker")
         ajustes.setValue("ventana/geometria", self.saveGeometry())
         ajustes.setValue("buscador/texto", self.buscador.texto)
+        self.detector.detener()
         super().closeEvent(evento)
+        
+    def configurar_gestos(self):
+        self.detector = DetectorGestos(self)
+        self.detector.gestoDetectado.connect(self.aplicar_gesto)
+        self.detector.error.connect(self.error_gestos)
+        self.accionGestos = QAction("&Gestos con la cámara", self)
+        self.accionGestos.setCheckable(True)
+        self.accionGestos.setShortcut("Ctrl+G")
+        self.accionGestos.setStatusTip("Pulgar arriba o abajo: incidencia siguiente o anterior. Palma abierta: limpiar")
+        self.accionGestos.toggled.connect(self.activar_gestos)
+        self.ui.menuArchivo.insertAction(self.ui.actionSalir, self.accionGestos)
+        self.ui.toolBarPrincipal.addAction(self.accionGestos)
+
+    def activar_gestos(self, activar):
+        if activar:
+            if self.detector.iniciar():
+                self.statusBar().showMessage("Gestos activados", 3000)
+        else:
+            self.detector.detener()
+            self.statusBar().showMessage("Gestos desactivados", 3000)
+
+    def error_gestos(self, mensaje):
+        self.accionGestos.setChecked(False)
+        QMessageBox.warning(self, "Gestos", mensaje)
+
+    def aplicar_gesto(self, gesto):
+        if gesto == "Thumb_Up":
+            self.mover_seleccion(1)
+        elif gesto == "Thumb_Down":
+            self.mover_seleccion(-1)
+        elif gesto == "Open_Palm":
+            self.limpiar_formulario()
+        else:
+            return
+        self.statusBar().showMessage(f"Gesto: {NOMBRES[gesto]}", 2000)
+
+    def mover_seleccion(self, paso):
+        """Selecciona la fila siguiente (paso 1) o la anterior (paso -1) de la tabla."""
+        filas = self.proxy.rowCount()
+        if filas == 0:
+            return
+        actuales = self.ui.tblIncidencias.selectionModel().selectedRows()
+        fila = actuales[0].row() + paso if actuales else 0
+        self.ui.tblIncidencias.selectRow(max(0, min(fila, filas - 1)))
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
