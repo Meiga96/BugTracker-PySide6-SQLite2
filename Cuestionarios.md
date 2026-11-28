@@ -1,12 +1,12 @@
 Las preguntas están por orden de cuestionarios, las primeras corresponden al cuestionario de la semana del 2 al 6 y las siguientes a las de la semana del 9 al 13
 1. ¿Qué es el entorno virtual .venv y qué hace pip install -r requirements.txt? ¿Por qué cada proyecto tiene su propio entorno?
- - Es un espacio independiente dentro de un proyecto  donde instalamos las bibliotecas y herramientas necesarias para que funcione. Que cada proyecto tenga su entorno es muy bueno para que no interfieran entre ellos y haya errores, por ejemplo, pues al actualizar.
+ - Es un espacio independiente dentro de un proyecto  donde instalamos las bibliotecas y herramientas necesarias para que funcione. Que cada proyecto tenga su entorno es muy bueno para que no interfieran entre ellos y haya errores, por ejemplo, pues al actualizar. Pip install -r requirements.txt instala en el entorno las librerías que lista ese archivo (PySide6, pytest, pytest-qt).
 2. ¿Cómo se abre Qt Designer desde la terminal sin que la terminal se quede bloqueada? ¿Qué hace cada parte de la orden?
- - Pues si estamos hablando de Powershell haría pyside6-designer &, para que me deje seguir utilizando la terminal mientras se ejecuta, esto es por el & que le dice que ejecute en segundo plano.
+ - Pues si estamos hablando de Powershell haría pyside6-designer &, para que me deje seguir utilizando la terminal mientras se ejecuta, esto es por el & que le dice que ejecute en segundo plano. Start-Process .venv\Scripts\pyside6-designer.exe -ArgumentList bugtracker.ui -WindowStyle Hidden, explicando cada parte: Start-Process lo abre aparte, la ruta es el Designer del entorno virtual, -ArgumentList indica el archivo y -WindowStyle Hidden oculta la ventana de terminal vacía.
 3. Al arrancar, ¿la aplicación lee bugtracker.ui o ui_bugtracker.py? ¿Qué hay que hacer después de cambiar algo en Qt Designer para verlo en la aplicación?
 Se utiliza el archivo .py y cada vez que cambies algo hay que hacer pyside6-uic bugtracker.ui -o ui_bugtracker.py
 4. ¿Por qué no hay que editar ui_bugtracker.py a mano?
-- Porque es un archivo generado automáticamente por Qt designer mediante pyside6-uic
+- Porque es un archivo generado automáticamente por Qt designer mediante pyside6-uic. Lo importante es la consecuencia: al regenerarlo se sobrescribe y se pierde lo escrito a mano, así que los cambios se hacen siempre en Designer.
 5. ¿Qué hace cada archivo del proyecto: main.py, bd.py, dialogo.py, bugtracker.ui, ui_bugtracker.py y datos_ejemplo.py?
 - Main arranca la aplicación, crea la ventana, y gestiona interacción del usuario, bd.py es la base de datos con las consultas y el CRUD. dialogo.py clase del diálogo para crear o modificar las incidencias, sus campos y validaciones. bugtracker_ui el diseño visual creado con Qt designer. bugtracker.py código generado a partir del anterior. y datos ejemplo.py introduce incidencias en la bbdd para probar la app.
 6. En el proyecto, main.py nunca contiene SQL y bd.py nunca usa widgets. ¿Por qué conviene separarlos así? ¿Qué archivo habría que cambiar si mañana los datos estuvieran en otra base de datos?
@@ -17,12 +17,14 @@ Se utiliza el archivo .py y cada vez que cambies algo hay que hacer pyside6-uic 
 - Un problema sería permitir que el usuario intente guardar una incidencia sin introducir un título.
 La mejora consiste en validar el campo antes de guardar y mostrar un mensaje que indique que el título es obligatorio.
 Así se evita que se introduzcan datos incorrectos.
+La heurística principal es la 5, Prevención de errores: el problema es que la aplicación deja pasar un dato incorrecto, y lo mejor es evitar el error antes de que ocurra.
 
 Otro problema sería que el usuario pulse el botón de eliminar y no sepa si la incidencia se ha borrado correctamente.
 La mejora consiste en mostrar un mensaje de confirmación o informar de que la operación se ha realizado.
 Así el usuario recibe información sobre lo que está sucediendo.
+Heurística 1 Visibilidad del estado del sistema
 9. ¿Qué hace la & de &Título (obligatorio):? ¿Qué es el buddy de una etiqueta y qué pasa si falta?
-- Indica que la letra siguiente será una tecla de acceso rápido. El buddy es el widget asociado a una etiqueta.
+- Indica que la letra siguiente será una tecla de acceso rápido. El buddy es el widget asociado a una etiqueta. Si no hay buddy, el atajo existe pero no tiene adónde llevar el foco.
 10. ¿Para qué sirve marcar tabChangesFocus en txtDescripcion? ¿Y desmarcar tabKeyNavigation en tblIncidencias?
 - La primera sirve para que dentro del campo descripción el foco pase al siguiente control de la interfaz y en su lugar no tabule dentro del texto. Y el siguiente al desmarcarla, tab no navega por las celdas y se mantiene coherente con la navegación entre controles.
 11. Crea accion.py con este código y ejecútalo. Copia lo que sale por pantalla.
@@ -65,7 +67,7 @@ Y un error, he buscado la explicación y la he dejado comentada en la clase.
 13. ¿Por qué la misma QAction se pone en el menú y en la barra de herramientas?
 - Porque se puede usar la misma acción en diferentes lugares sin tener que programarla varias veces.
 14. ¿Qué es un diálogo modal? En «Nueva incidencia», ¿qué devuelve exec() y en qué momento se llama a accept()?
-- Modal obliga a terminar la interacción con una ventana antes de volver a la principal, se vio en clase (como muchas otras cosas) junto con la diferencia de "modo". Exec devuelve si o no de esa ventana, y accept se llama cuando los datos se validan y en efecto, son válidos y el usuario confirma que quiere guardarlos.
+- Modal obliga a terminar la interacción con una ventana antes de volver a la principal, se vio en clase (como muchas otras cosas) junto con la diferencia de "modo". Exec devuelve si o no de esa ventana, y accept se llama cuando los datos se validan y en efecto, son válidos y el usuario confirma que quiere guardarlos. Aceptar está conectado a validar(), no a accept(), y validar() comprueba el título (no vacío, máximo 100 caracteres) antes de llamar a accept(). Un diálogo modal bloquea la ventana principal hasta que se cierra. exec() lo muestra y devuelve verdadero si se aceptó y falso si se canceló. El botón Aceptar está conectado a validar(), no directamente a accept(): validar() comprueba que el título no esté vacío ni pase de 100 caracteres, y solo entonces llama a accept(). Si no, avisa y el diálogo sigue abierto.
 15. Cuenta, paso a paso, qué pasa desde que pulsas Ctrl+N hasta que la incidencia nueva aparece en la tabla. Di qué método de qué archivo se ejecuta en cada paso.
 - 1 el usuario pulsa el atajo
 2 Qt detecta a donde esta asociado el atajo
@@ -78,7 +80,7 @@ Y un error, he buscado la explicación y la he dejado comentada en la clase.
 9 exec() devuelve Accepted a main.py
 10 main obtiene los datos y llama a la función de bd.py para insertar la incidencia.
 11 se actuliza el modelo de la tabla
-12 la vista recibe los cambios y muestra la nueva incidencia
+12 la vista recibe los cambios y muestra la nueva incidencia.
 16. Crea estrella.py con este código y ejecútalo. Copia lo que sale por pantalla.
 def guardar(titulo, tipo, prioridad):
     print(titulo, "|", tipo, "|", prioridad)
@@ -133,9 +135,9 @@ ID: 2
 ID si no se traduce: 1
 
 19. En la tabla, la columna ID no se ve, pero sigue en el modelo. ¿Para qué se usa?
-- Para diferenciar bien las incidencias a pesar del mismo título, asi no hay errores modificandolas o eliminandolas.
+- Para diferenciar bien las incidencias a pesar del mismo título, asi no hay errores modificandolas o eliminandolas. Se usa para saber cuál está seleccionada (id_seleccionado(), con mapToSource) y pasar ese ID a bd.py al modificar o eliminar. No se usa el número de fila porque cambia al ordenar o filtrar; el ID no cambia.
 20. ¿En qué se diferencia DialogoIncidencia(self, incidencia) de DialogoIncidencia(self)? ¿Desde dónde se abre cada uno?
-- La diferencia está en el argumento que se pasa al constructor. DialogoIncidencia(self) se abre desde la acción Nueva incidencia y DialogoIncidencia(self, incidencia) se abre desde la acción de editar o modificar una incidencia seleccionada.
+- La diferencia está en el argumento que se pasa al constructor. DialogoIncidencia(self) se abre desde la acción Nueva incidencia y DialogoIncidencia(self, incidencia) se abre desde la acción de editar o modificar una incidencia seleccionada. Uno inserta y el otro actualiza al aceptar.
 21. ¿Qué diferencia hay entre usabilidad, accesibilidad y experiencia de usuario?
 -  Usabilidad, lo fácil que resulta utilizar la aplicación, la accesibilidad que permita usarse por el mayor número de personas posibles , con discapacidades visuales, auditivas, motoras o cognitivas y la experiencia de usuario como dice la propia palabra la experiencia que obtiene una persona al usar la aplicación , sus sensaciones. Una aplicación puede ser fácil de usar y aun así tener una mala experiencia de usuario.
 22. ¿Cuáles son los cuatro principios de las pautas WCAG? ¿Qué nivel se suele exigir y qué contraste mínimo necesita en él el texto normal?
@@ -170,17 +172,18 @@ Los atajos estándar para nuevo sería control N para guardar control S y para s
 1. ¿Cómo encuentra pytest las pruebas que tiene que ejecutar? ¿Qué es un assert? Antes del paso 5, python -m pytest -v daba 4 failed: ¿por qué?
 - Porque Pytest busca automáticamente los archivos que siguen su patrón de nombres, archivos o funciones "test_", assert es una instrucción que comprueba si una condición es verdadera. Porque el componente buscador todavía no estaba implementado.
 2. En las pruebas de test_buscador.py, ¿qué hace qtbot? ¿Para qué sirven qtbot.addWidget, qtbot.keyClicks, qtbot.mouseClick y qtbot.waitSignal?
-- qtbot es una herramienta proporcionada por pytest-qt para probar aplicaciones gráficas creadas con Qt.
+- qtbot es una herramienta proporcionada por pytest-qt para probar aplicaciones gráficas creadas con Qt. 
 qtbot.addWidget(widget): Registra un widget para la prueba y permite que pytest-qt gestione correctamente su ciclo de vida y limpieza.
 qtbot.keyClicks(widget, "texto"): Simula que el usuario escribe un texto utilizando el teclado.
 qtbot.mouseClick(widget, Qt.MouseButton.LeftButton): Simula una pulsación del botón izquierdo del ratón sobre un widget.
 qtbot.waitSignal(signal): Espera a que se produzca una señal determinada. Sirve para comprobar que el componente emite correctamente sus señales cuando sucede algo.
+qtbot lo proporciona pytest-qt: prepara la aplicación Qt y permite manejar los widgets como lo haría una persona. addWidget(widget) le entrega el widget para que lo cierre y libere al terminar la prueba. keyClicks(widget, "texto") simula que se teclea un texto. mouseClick(widget, Qt.MouseButton.LeftButton) simula un clic izquierdo. waitSignal(señal) espera a que se emita una señal; si no llega en el tiempo indicado, la prueba falla, y con espera.args se ven los valores con que se emitió.
 3. ¿Qué es un componente reutilizable? ¿Cuál es la API pública del Buscador: sus propiedades, sus métodos y sus señales?
 - Un componente reutilizable es una parte de una aplicación que se puede utilizar en diferentes proyectos sin tener que programarla desde cero cada vez.
 Su API está formada por propiedad texto, método limpiar, y señal busquedaCambiada(str).
 4. ¿Qué diferencia hay entre crear un componente por herencia y por composición? ¿Cómo está hecho el Buscador?
 - Por herencia es una clase nueva a partir de otra que ya existe, tiene sus propiedades metodos y puede añadir funcionalidades propias.
-Por composición es un componente que contiene otros más pequeños. El buscador es por composición, hereda de qWidget pero dentro tiene QLabel, QLineEdit, QPushButton y QHBoxLayout.
+Por composición es un componente que contiene otros más pequeños. El buscador es por composición, hereda de qWidget pero dentro tiene QLabel, QLineEdit, QPushButton y QHBoxLayout. 
 5. En buscador.py, ¿por qué _caja, _boton y _al_cambiar_texto empiezan por _? ¿Por qué main.py no usa self.buscador._caja?
 - _ Indica que es un elemento interno, no inaccesible, pero que otros archivos deberían evitar utilizarlos directamente. main no lo utiliza porque debe comunicarse con su API lo que vimos antes, self.buscador.texto, self.buscador.limpiar() y self.buscador.busquedaCambiada.
 6. ¿Dónde se declara la señal busquedaCambiada y con qué? ¿Cómo se lanza? ¿Qué pasa si se declara dentro de __init__?
@@ -395,3 +398,4 @@ El modelo de postura de MediaPipe marca 33 puntos del cuerpo (hombros, codos, mu
 -Prueba unitaria: comprueba una pieza sola, aislada del resto. Ejemplo en el BugTracker: las pruebas del Buscador con pytest-qt, como comprobar que limpiar() deja texto == "".
 Prueba de integración: comprueba que varias piezas funcionan juntas. Ejemplo en el BugTracker: al añadir una incidencia desde la ventana, se guarda en la base de datos y el resumen por estado de la barra de estado se actualiza.
 Prueba de regresión: comprueba que lo que funcionaba sigue funcionando después de un cambio. Ejemplo en el BugTracker: volver a ejecutar python -m pytest -v después de cambiar el orden de los parámetros del Buscador
+El manual se escribe para quien usa la aplicación, no para quien la programa. Debe incluir qué hace, cómo se instala y se abre, cómo se hace cada tarea paso a paso (añadir, buscar, modificar, eliminar, usar los gestos), los atajos y qué hacer ante los problemas frecuentes (por ejemplo, la cámara no se abre o hay poca luz).
